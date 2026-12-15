@@ -5,24 +5,25 @@ html, body {
   height: 100%;
   margin: 0;
   padding: 0;
-  background: var(--bg-window) !important;
+  background: transparent !important;
   overflow: hidden;
   user-select: none;
   font-family: var(--font-family);
   -webkit-font-smoothing: antialiased;
 }
 
-/* Main Container: llena 100% de la ventana sin ningún borde blanco */
 .hud-container {
   width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--bg-window);
-  border: 1px solid var(--border-color);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
   padding: 10px 14px 8px 14px;
   box-sizing: border-box;
+  overflow: hidden;
 }
 
 /* Header */
@@ -30,21 +31,21 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 7px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--border-color);
   gap: 8px;
   flex-shrink: 0;
 }
 
 .hud-title-badge {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
   font-size: 11px;
   font-weight: 700;
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: var(--accent-light);
-  padding: 3px 7px;
+  padding: 4px 7px;
   border-radius: var(--radius-sm);
   white-space: nowrap;
   flex-shrink: 0;
@@ -68,10 +69,13 @@ html, body {
   color: var(--text-muted);
   font-size: 11px;
   font-weight: 500;
-  padding: 4px 7px;
+  padding: 4px 8px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   transition: all 0.15s ease;
   flex-shrink: 0;
 }
@@ -94,16 +98,16 @@ html, body {
   flex-shrink: 0;
 }
 
-.hud-icon-btn {
+.hud-icon-btn,
+.hud-close-btn {
   background: transparent;
   border: none;
   color: var(--text-muted);
-  font-size: 13px;
   cursor: pointer;
-  line-height: 1;
-  padding: 4px 6px;
+  width: 26px;
+  height: 26px;
   border-radius: var(--radius-sm);
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   transition: all 0.15s;
@@ -114,37 +118,29 @@ html, body {
   color: var(--text-main);
 }
 
-.hud-close-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-size: 17px;
-  cursor: pointer;
-  line-height: 1;
-  padding: 3px 6px;
-  border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s;
-}
-
 .hud-close-btn:hover {
-  background: rgba(239, 68, 68, 0.2);
-  color: #ef4444;
+  background: var(--accent-red-soft);
+  color: var(--accent-red);
 }
 
 /* Tone Row */
 .hud-tones-row {
   display: flex;
   gap: 6px;
-  padding: 6px 0;
+  padding: 6px 0 4px 0;
   align-items: center;
   flex-shrink: 0;
+  min-height: 28px;
+}
+
+.hud-tones-group {
+  display: flex;
+  gap: 6px;
+  align-items: center;
 }
 
 .hud-tone-label {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-sub);
 }
 
@@ -154,7 +150,7 @@ html, body {
   color: var(--text-muted);
   font-size: 10.5px;
   padding: 2px 9px;
-  border-radius: 20px;
+  border-radius: 999px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -167,8 +163,43 @@ html, body {
 .hud-tone-pill.active {
   background: var(--accent-light);
   border-color: var(--accent-color);
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-weight: 600;
+}
+
+.hud-source-toggle {
+  margin-left: auto;
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  font-size: 10.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hud-source-toggle:hover {
+  color: var(--text-main);
+  border-color: var(--border-strong);
+}
+
+.hud-source-preview {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 6px 9px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  max-height: 64px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin-bottom: 4px;
+  flex-shrink: 0;
+  user-select: text;
 }
 
 /* Content Area */
@@ -181,8 +212,7 @@ html, body {
   color: var(--text-main);
   user-select: text;
   white-space: pre-wrap;
-  padding: 4px 2px;
-  margin: 2px 0;
+  padding: 6px 2px;
 }
 
 .hud-loading {
@@ -193,27 +223,116 @@ html, body {
   height: 100%;
   color: var(--text-muted);
   font-size: 12.5px;
-  font-style: italic;
 }
 
 .hud-error {
-  background: rgba(239, 68, 68, 0.12);
+  background: var(--accent-red-soft);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #ef4444;
-  padding: 8px 10px;
+  color: var(--accent-red);
+  padding: 9px 11px;
   border-radius: var(--radius-md);
   font-size: 12px;
 }
 
-/* Smart Reply Cards - Compactas y elegantes */
+/* Manual Input Box when HUD opens without selection */
+.hud-manual-box {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 8px;
+}
+
+.hud-manual-textarea {
+  flex: 1;
+  width: 100%;
+  resize: none;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  color: var(--text-main);
+  font-size: 12.5px;
+  line-height: 1.45;
+  padding: 9px 11px;
+  outline: none;
+  user-select: text;
+}
+
+.hud-manual-textarea:focus {
+  border-color: var(--accent-color);
+}
+
+.hud-manual-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+.hud-manual-submit {
+  background: var(--accent-color);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 5px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hud-manual-submit:hover {
+  background: var(--accent-hover);
+}
+
+/* Explain Box */
+.hud-explain-box {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--accent-color);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-main);
+  margin-bottom: 6px;
+  flex-shrink: 0;
+  max-height: 82px;
+  overflow-y: auto;
+  position: relative;
+}
+
+.hud-explain-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  color: var(--accent-text);
+  margin-bottom: 3px;
+  font-size: 11px;
+}
+
+.hud-explain-close {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  padding: 2px;
+}
+
+/* Smart Reply Cards */
 .hud-reply-card {
-  background: var(--card-bg);
+  background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
-  padding: 5px 9px;
-  margin-bottom: 4px;
+  padding: 6px 10px;
+  margin-bottom: 5px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.14s ease;
   white-space: normal;
 }
 
@@ -223,7 +342,7 @@ html, body {
 
 .hud-reply-card:hover {
   background: var(--card-hover);
-  border-color: var(--accent-color);
+  border-color: var(--border-strong);
 }
 
 .hud-reply-card.selected {
@@ -235,7 +354,7 @@ html, body {
 .hud-reply-label {
   font-size: 10px;
   font-weight: 700;
-  color: var(--accent-color);
+  color: var(--accent-text);
   margin-bottom: 2px;
   line-height: 1.2;
 }
@@ -253,7 +372,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 6px;
+  padding-top: 7px;
   border-top: 1px solid var(--border-color);
   gap: 8px;
   flex-shrink: 0;
@@ -270,24 +389,25 @@ html, body {
   color: var(--text-main);
   font-size: 11px;
   font-weight: 500;
-  padding: 4px 8px;
+  padding: 5px 9px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   transition: all 0.15s ease;
 }
 
 .hud-action-btn:hover {
   background: var(--bg-tertiary);
-  border-color: var(--border-color);
+  border-color: var(--border-strong);
 }
 
 .hud-action-btn.primary {
   background: var(--accent-color);
   border-color: var(--accent-color);
   color: #ffffff;
+  font-weight: 600;
 }
 
 .hud-action-btn.primary:hover {
@@ -295,7 +415,7 @@ html, body {
 }
 
 .hud-action-btn.speaking {
-  background: rgba(239, 68, 68, 0.2);
+  background: var(--accent-red-soft);
   border-color: var(--accent-red);
   color: var(--accent-red);
 }
@@ -305,7 +425,7 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-top: 4px;
+  padding-top: 5px;
   font-size: 10px;
   color: var(--text-sub);
   flex-shrink: 0;
