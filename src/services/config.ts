@@ -14,6 +14,26 @@ export interface ModelLimitInfo {
   isRecommended?: boolean;
 }
 
+export interface ShortcutsConfig {
+  openHud: string;
+  openHudAlt: string;
+  openHub: string;
+  quickPaste1: string;
+  quickPaste2: string;
+  quickPaste3: string;
+  quickPaste4: string;
+}
+
+export const DEFAULT_SHORTCUTS: ShortcutsConfig = {
+  openHud: 'Alt+T',
+  openHudAlt: 'Alt+V',
+  openHub: 'Alt+Shift+V',
+  quickPaste1: 'Alt+1',
+  quickPaste2: 'Alt+2',
+  quickPaste3: 'Alt+3',
+  quickPaste4: 'Alt+4',
+};
+
 export interface AppConfig {
   geminiApiKey: string;
   geminiModel: string;
@@ -21,13 +41,14 @@ export interface AppConfig {
   geminiTone: 'professional' | 'casual' | 'concise';
   theme: 'dark' | 'light' | 'system';
   autoReplace: boolean;
-  presentationMode: boolean; // Pausa las ventanas flotantes mientras se comparte pantalla
-  pinnedItems: PinnedItem[];
+  presentationMode: boolean;
+  quickPasteMode: 'recent' | 'favorites';
+  shortcuts: ShortcutsConfig;
 }
 
-export interface PinnedItem {
+export interface LegacyPinnedItem {
   id: string;
-  slot: number; // 1, 2, 3, 4
+  slot: number;
   title: string;
   text: string;
 }
@@ -37,6 +58,7 @@ export interface HistoryItem {
   text: string;
   type: ContentType;
   timestamp: number;
+  pinned?: boolean;
 }
 
 const DEFAULT_CONFIG: AppConfig = {
@@ -47,7 +69,8 @@ const DEFAULT_CONFIG: AppConfig = {
   theme: 'dark',
   autoReplace: false,
   presentationMode: false,
-  pinnedItems: []
+  quickPasteMode: 'recent',
+  shortcuts: { ...DEFAULT_SHORTCUTS },
 };
 
 const store = new LazyStore('settings.json');
@@ -61,7 +84,12 @@ export const ConfigService = {
     const theme = (await store.get<'dark' | 'light' | 'system'>('theme')) ?? DEFAULT_CONFIG.theme;
     const autoReplace = (await store.get<boolean>('autoReplace')) ?? DEFAULT_CONFIG.autoReplace;
     const presentationMode = (await store.get<boolean>('presentationMode')) ?? DEFAULT_CONFIG.presentationMode;
-    const pinnedItems = (await store.get<PinnedItem[]>('pinnedItems')) ?? DEFAULT_CONFIG.pinnedItems;
+    const quickPasteMode = (await store.get<'recent' | 'favorites'>('quickPasteMode')) ?? DEFAULT_CONFIG.quickPasteMode;
+    const rawShortcuts = await store.get<Partial<ShortcutsConfig>>('shortcuts');
+    const shortcuts: ShortcutsConfig = {
+      ...DEFAULT_SHORTCUTS,
+      ...(rawShortcuts || {}),
+    };
 
     return {
       geminiApiKey,
@@ -71,7 +99,8 @@ export const ConfigService = {
       theme,
       autoReplace,
       presentationMode,
-      pinnedItems
+      quickPasteMode,
+      shortcuts,
     };
   },
 
@@ -94,7 +123,42 @@ export const ConfigService = {
     await store.save();
   },
 
-  // Gestión de los 20 elementos de historial
+  async migrateLegacyPinsIfNeeded(): Promise<void> {
+    const migrated = await store.get<boolean>('pinnedMigrated');
+    if (migrated) return;
+
+    const legacyPins = (await store.get<LegacyPinnedItem[]>('pinnedItems')) ?? [];
+    if (legacyPins.length > 0) {
+      const history = await this.getHistory();
+      const existingTexts = new Set(history.map((h) => h.text));
+      const additions: HistoryItem[] = [];
+
+      for (const pin of legacyPins) {
+        const trimmed = (pin.text || '').trim();
+        if (!trimmed) continue;
+        if (existingTexts.has(trimmed)) {
+          const existing = history.find((h) => h.text === trimmed);
+          if (existing) existing.pinned = true;
+        } else {
+          existingTexts.add(trimmed);
+          additions.push({
+            id: Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
+            text: trimmed,
+            type: TextTransformers.detectContentType(trimmed),
+            timestamp: Date.now(),
+            pinned: true,
+          });
+        }
+      }
+
+      const merged = [...history, ...additions];
+      await store.set('history', merged);
+    }
+
+    await store.set('pinnedMigrated', true);
+    await store.save();
+  },
+
   async getHistory(): Promise<HistoryItem[]> {
     const history = (await store.get<HistoryItem[]>('history')) ?? [];
     return history;
@@ -106,48 +170,85 @@ export const ConfigService = {
 
     const currentHistory = await this.getHistory();
 
-    // Evitar duplicados idénticos en la cima
     if (currentHistory.length > 0 && currentHistory[0].text === trimmed) {
       return currentHistory;
     }
 
+    const existing = currentHistory.find((item) => item.text === trimmed);
     const newItem: HistoryItem = {
-      id: Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
+      id: existing?.id || Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
       text: trimmed,
-      type: TextTransformers.detectContentType(trimmed),
-      timestamp: Date.now()
+      type: existing?.type || TextTransformers.detectContentType(trimmed),
+      timestamp: Date.now(),
+      pinned: existing?.pinned || false,
     };
 
-    // Mantener estrictamente un máximo de 20 elementos (FIFO)
-    const updated = [newItem, ...currentHistory.filter(item => item.text !== trimmed)].slice(0, 20);
+    const rest = currentHistory.filter((item) => item.text !== trimmed);
+    const combined = [newItem, ...rest];
 
+    // Conservar todos los elementos fijados y hasta 20 elementos recientes sin fijar
+    let unpinnedCount = 0;
+    const pruned = combined.filter((item) => {
+      if (item.pinned) return true;
+      if (unpinnedCount < 20) {
+        unpinnedCount++;
+        return true;
+      }
+      return false;
+    });
+
+    await store.set('history', pruned);
+    await store.save();
+    return pruned;
+  },
+
+  async togglePinHistoryItem(id: string): Promise<HistoryItem[]> {
+    const history = await this.getHistory();
+    const updated = history.map((item) =>
+      item.id === id ? { ...item, pinned: !item.pinned } : item
+    );
     await store.set('history', updated);
     await store.save();
     return updated;
   },
 
-  async clearHistory(): Promise<void> {
-    await store.set('history', []);
+  async removeHistoryItem(id: string): Promise<HistoryItem[]> {
+    const history = await this.getHistory();
+    const updated = history.filter((item) => item.id !== id);
+    await store.set('history', updated);
     await store.save();
+    return updated;
   },
 
-  // Gestión de pines fijos (hasta 4 slots)
-  async setPin(slot: number, title: string, text: string): Promise<void> {
-    const config = await this.getConfig();
-    const filtered = config.pinnedItems.filter(p => p.slot !== slot);
-    filtered.push({
-      id: 'pin_' + slot,
-      slot,
-      title: title || `Pin ${slot}`,
-      text
-    });
-    filtered.sort((a, b) => a.slot - b.slot);
-    await this.updateConfig({ pinnedItems: filtered });
+  async clearHistory(keepPinned = true): Promise<HistoryItem[]> {
+    const history = await this.getHistory();
+    const updated = keepPinned ? history.filter((item) => item.pinned) : [];
+    await store.set('history', updated);
+    await store.save();
+    return updated;
   },
 
-  async removePin(slot: number): Promise<void> {
-    const config = await this.getConfig();
-    const filtered = config.pinnedItems.filter(p => p.slot !== slot);
-    await this.updateConfig({ pinnedItems: filtered });
-  }
+  getQuickPasteMap(
+    history: HistoryItem[],
+    mode: 'recent' | 'favorites',
+    shortcuts: ShortcutsConfig
+  ): Map<string, string> {
+    const map = new Map<string, string>();
+    const slotShortcuts = [
+      shortcuts.quickPaste1,
+      shortcuts.quickPaste2,
+      shortcuts.quickPaste3,
+      shortcuts.quickPaste4,
+    ];
+
+    const pool = mode === 'favorites' ? history.filter((item) => item.pinned) : history;
+    for (let i = 0; i < 4; i++) {
+      const item = pool[i];
+      const label = slotShortcuts[i]?.trim();
+      if (item && label) {
+        map.set(item.id, label);
+      }
+    }
+    return map;
+  },
 };

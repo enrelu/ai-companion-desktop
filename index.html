@@ -10,124 +10,207 @@
   <div class="hub-container" id="hubApp">
     <!-- Barra Superior -->
     <header class="hub-nav">
-      <div class="hub-brand">
-        <span>⚡ AI Companion</span>
-      </div>
-      <div class="hub-nav-controls">
-        <div class="hub-nav-tabs">
-          <button class="hub-nav-btn active" data-tab="history">📋 Historial</button>
-          <button class="hub-nav-btn" data-tab="settings">⚙️ Ajustes</button>
+      <div class="hub-brand-group">
+        <div class="hub-brand" id="brandLogo">
+          <span class="hub-brand-icon" id="brandIconSlot"></span>
+          <span>AI Companion</span>
         </div>
-        <button class="hub-theme-btn" id="themeToggleBtn" title="Alternar Modo Claro / Oscuro">🌙</button>
+        <button class="hub-status-pill" id="aiStatusPill" title="Estado del asistente IA"></button>
+      </div>
+
+      <div class="hub-nav-controls">
+        <nav class="hub-nav-tabs" role="tablist">
+          <button class="hub-nav-btn active" data-tab="history" id="tabBtnHistory" role="tab" aria-selected="true"></button>
+          <button class="hub-nav-btn" data-tab="settings" id="tabBtnSettings" role="tab" aria-selected="false"></button>
+        </nav>
+        <div class="hub-nav-divider"></div>
+        <button class="hub-icon-btn" id="presentationQuickBtn" title="Modo Presentación: Pausar historial y ventanas emergentes"></button>
+        <button class="hub-icon-btn" id="themeToggleBtn" title="Alternar Modo Claro / Oscuro"></button>
       </div>
     </header>
 
-    <!-- Panel 1: Historial del Portapapeles (20 slots + Pines) -->
+    <!-- Panel 1: Historial del Portapapeles -->
     <main class="hub-panel active" id="tabHistory">
+      <!-- Aviso Modo Presentación -->
+      <div class="hub-presentation-banner" id="presentationBanner" style="display:none;">
+        <div class="hub-presentation-banner-text">
+          <span id="presentationBannerIcon"></span>
+          <span><strong>Modo Presentación activo:</strong> captura del portapapeles y atajos flotantes pausados.</span>
+        </div>
+        <button class="hub-banner-btn" id="resumePresentationBtn">Reanudar</button>
+      </div>
+
       <!-- Buscador -->
       <div class="hub-search-wrapper">
-        <input type="text" class="hub-search-input" id="searchInput" placeholder="Buscar en el portapapeles reciente..." autofocus>
+        <span class="hub-search-icon" id="searchIconSlot"></span>
+        <input
+          type="text"
+          class="hub-search-input"
+          id="searchInput"
+          placeholder="Buscar en el historial del portapapeles..."
+          autocomplete="off"
+          autofocus
+        >
+        <button class="hub-search-clear" id="searchClearBtn" title="Limpiar búsqueda (Esc)" style="display:none;"></button>
       </div>
 
-      <!-- Sección de Pines Fijos -->
-      <section class="hub-pinned-section">
-        <div class="hub-section-title">
-          <span>Pines Frecuentes (📌)</span>
-          <span style="font-size:10.5px; color:var(--accent-color); font-weight:600;">Pegar en cualquier app con Alt+1, Alt+2, Alt+3, Alt+4</span>
+      <!-- Filtros + Limpiar -->
+      <div class="hub-toolbar">
+        <div class="hub-filter-chips" id="filterChips">
+          <button class="hub-chip active" data-filter="all">Todos</button>
+          <button class="hub-chip" data-filter="pinned">Fijados</button>
+          <button class="hub-chip" data-filter="text">Texto</button>
+          <button class="hub-chip" data-filter="code">Código</button>
+          <button class="hub-chip" data-filter="links">Enlaces</button>
         </div>
-        <div class="hub-pinned-grid" id="pinnedContainer">
-          <!-- Pines renderizados dinámicamente -->
-        </div>
-      </section>
 
-      <!-- Lista de Historial (20 slots) -->
-      <div class="hub-section-title">
-        <span>Últimos Copiados (Máx. 20)</span>
-        <button id="clearHistoryBtn" style="background:transparent; border:none; color:var(--accent-red); font-size:11px; cursor:pointer;">Limpiar</button>
+        <div class="hub-clear-group" id="clearGroup">
+          <button class="hub-text-danger-btn" id="clearHistoryBtn" title="Vaciar historial no fijado">Limpiar</button>
+          <div class="hub-inline-confirm" id="clearConfirmBar" style="display:none;">
+            <span>¿Vaciar recientes?</span>
+            <button class="hub-confirm-yes" id="confirmClearYes">Sí</button>
+            <button class="hub-confirm-no" id="confirmClearNo">No</button>
+          </div>
+        </div>
       </div>
-      <div class="hub-history-list" id="historyContainer">
-        <!-- Elementos del historial renderizados dinámicamente -->
-      </div>
+
+      <!-- Guía rápida dinámica -->
+      <div class="hub-quickhint" id="quickPasteHint"></div>
+
+      <!-- Lista de Historial -->
+      <div class="hub-history-list" id="historyContainer"></div>
+
+      <!-- Pie con atajos de teclado internos -->
+      <footer class="hub-history-footer">
+        <span><kbd>↑</kbd><kbd>↓</kbd> navegar</span>
+        <span><kbd>Enter</kbd> o clic: copiar</span>
+        <span><kbd>Ctrl+Enter</kbd> o doble clic: pegar</span>
+        <span><kbd>Esc</kbd> cerrar</span>
+      </footer>
     </main>
 
     <!-- Panel 2: Ajustes y Configuración -->
     <section class="hub-panel" id="tabSettings">
-      <div class="hub-settings-content">
-        <!-- API Key -->
-        <div class="hub-form-group">
-          <label class="hub-form-label">Gemini API Key</label>
-          <div class="hub-form-desc">Obtén tu clave gratuita en <a href="https://aistudio.google.com/" target="_blank" style="color:var(--accent-color);">Google AI Studio</a>.</div>
-          <input type="password" class="hub-form-input" id="apiKeyInput" placeholder="AIzaSy...">
-        </div>
+      <div class="hub-settings-scroll">
+        <div class="hub-settings-content">
+          <!-- Sección 1: IA y Gemini -->
+          <div class="hub-settings-card">
+            <div class="hub-settings-card-header">
+              <h2 class="hub-settings-title">Inteligencia Artificial (Gemini)</h2>
+              <span class="hub-settings-subtitle">Conecta tu clave gratuita de Google AI Studio</span>
+            </div>
 
-        <!-- Modelo -->
-        <div class="hub-form-group">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <label class="hub-form-label">Modelo de Gemini (Generación de Texto)</label>
-            <span style="font-size:11px; color:var(--text-sub);">Requiere comprobar</span>
+            <div class="hub-form-group">
+              <label class="hub-form-label" for="apiKeyInput">Gemini API Key</label>
+              <div class="hub-form-desc">
+                Obtén tu clave en
+                <button type="button" class="hub-link-btn" id="openAiStudioBtn">Google AI Studio</button>.
+              </div>
+              <div class="hub-input-with-btn">
+                <input type="password" class="hub-form-input" id="apiKeyInput" placeholder="AIzaSy...">
+                <button type="button" class="hub-input-addon-btn" id="toggleApiKeyVisBtn" title="Mostrar u ocultar clave"></button>
+              </div>
+            </div>
+
+            <div class="hub-form-group">
+              <div class="hub-label-row">
+                <label class="hub-form-label" for="modelSelect">Modelo de Texto</label>
+                <span class="hub-label-hint">Pulsa Comprobar tras pegar la API Key</span>
+              </div>
+              <div class="hub-input-row">
+                <select class="hub-form-select" id="modelSelect" style="flex:1;">
+                  <option value="" disabled selected>Pulsa "Comprobar" para cargar modelos...</option>
+                </select>
+                <button type="button" class="hub-btn-secondary" id="checkModelsBtn">Comprobar</button>
+              </div>
+              <div id="modelsStatus" class="hub-status-msg" style="display:none;"></div>
+              <div id="modelLimitsCard" class="hub-model-limits-card" style="display:none;"></div>
+            </div>
+
+            <div class="hub-form-group">
+              <label class="hub-form-label" for="toneSelect">Tono de traducción predeterminado</label>
+              <select class="hub-form-select" id="toneSelect">
+                <option value="professional">Profesional (Formal / Trabajo)</option>
+                <option value="casual">Casual (Conversacional / Chat)</option>
+                <option value="concise">Conciso (Directo / Breve)</option>
+              </select>
+            </div>
           </div>
-          <div style="display:flex; gap:8px;">
-            <select class="hub-form-select" id="modelSelect" style="flex:1;">
-              <option value="" disabled selected>⚠️ Pulsa "Comprobar" para cargar los modelos disponibles...</option>
-            </select>
-            <button class="hub-mini-btn" id="checkModelsBtn" style="padding:0 14px; font-weight:600;">🔍 Comprobar</button>
+
+          <!-- Sección 2: Atajos de Teclado -->
+          <div class="hub-settings-card">
+            <div class="hub-settings-card-header hub-settings-card-header-row">
+              <div>
+                <h2 class="hub-settings-title">Atajos de Teclado Globales</h2>
+                <span class="hub-settings-subtitle">Haz clic en un atajo y pulsa tu nueva combinación de teclas</span>
+              </div>
+              <button type="button" class="hub-btn-ghost" id="resetShortcutsBtn" title="Restaurar atajos predeterminados">Restaurar</button>
+            </div>
+
+            <div class="hub-form-group">
+              <label class="hub-form-label" for="quickPasteModeSelect">Qué pegan los atajos rápidos (#1 al #4)</label>
+              <select class="hub-form-select" id="quickPasteModeSelect">
+                <option value="recent">Los 4 últimos elementos del historial (Recomendado)</option>
+                <option value="favorites">Los primeros 4 elementos fijados (📌)</option>
+              </select>
+            </div>
+
+            <div class="hub-shortcuts-list" id="shortcutsList"></div>
+            <div id="shortcutsStatus" class="hub-status-msg" style="display:none;"></div>
           </div>
-          <div id="modelsStatus" style="font-size:11.5px; color:var(--text-muted); display:none; margin-top:4px;"></div>
-          <!-- Tarjeta de Límites y Cuotas de API -->
-          <div id="modelLimitsCard" class="hub-model-limits-card" style="display:none;"></div>
-        </div>
 
-        <!-- Tema Visual -->
-        <div class="hub-form-group">
-          <label class="hub-form-label">Tema Visual</label>
-          <select class="hub-form-select" id="themeSelect">
-            <option value="dark">Modo Oscuro</option>
-            <option value="light">Modo Claro</option>
-            <option value="system">Sistema (Sigue a Windows)</option>
-          </select>
-        </div>
+          <!-- Sección 3: Comportamiento y Apariencia -->
+          <div class="hub-settings-card">
+            <div class="hub-settings-card-header">
+              <h2 class="hub-settings-title">Comportamiento y Apariencia</h2>
+              <span class="hub-settings-subtitle">Preferencias generales de la aplicación</span>
+            </div>
 
-        <!-- Tono por Defecto -->
-        <div class="hub-form-group">
-          <label class="hub-form-label">Tono de Traducción Predeterminado</label>
-          <select class="hub-form-select" id="toneSelect">
-            <option value="professional">Profesional (Formal / Trabajo)</option>
-            <option value="casual">Casual (Conversacional / Chat)</option>
-            <option value="concise">Conciso (Directo / Breve)</option>
-          </select>
-        </div>
+            <div class="hub-form-group">
+              <label class="hub-form-label" for="themeSelect">Tema Visual</label>
+              <select class="hub-form-select" id="themeSelect">
+                <option value="dark">Modo Oscuro</option>
+                <option value="light">Modo Claro</option>
+                <option value="system">Sistema (Sigue a Windows)</option>
+              </select>
+            </div>
 
-        <!-- Auto Reemplazo -->
-        <div class="hub-form-group">
-          <label class="hub-form-checkbox">
-            <input type="checkbox" id="autoReplaceCheck">
-            <span><strong>Auto-reemplazar selección:</strong> Sustituye automáticamente el texto seleccionado con la traducción en la ventana activa.</span>
-          </label>
-        </div>
+            <label class="hub-switch-row" for="autoReplaceCheck">
+              <div class="hub-switch-text">
+                <strong>Auto-reemplazar selección</strong>
+                <span>Sustituye automáticamente el texto seleccionado tras traducir en el HUD.</span>
+              </div>
+              <input type="checkbox" class="hub-toggle-input" id="autoReplaceCheck">
+            </label>
 
-        <!-- Modo Presentación / Compartir pantalla -->
-        <div class="hub-form-group">
-          <label class="hub-form-checkbox">
-            <input type="checkbox" id="presentationModeCheck">
-            <span><strong>Modo Oculto / Compartir Pantalla:</strong> Pausa la aparición de ventanas emergentes para evitar mostrar historiales durante reuniones.</span>
-          </label>
-        </div>
+            <label class="hub-switch-row" for="presentationModeCheck">
+              <div class="hub-switch-text">
+                <strong>Modo Presentación / Compartir pantalla</strong>
+                <span>Pausa el registro del portapapeles y desactiva las ventanas emergentes por atajo.</span>
+              </div>
+              <input type="checkbox" class="hub-toggle-input" id="presentationModeCheck">
+            </label>
 
-        <!-- Iniciar con Windows -->
-        <div class="hub-form-group">
-          <label class="hub-form-checkbox">
-            <input type="checkbox" id="autostartCheck">
-            <span><strong>Iniciar con Windows:</strong> Inicia automáticamente el asistente en segundo plano al encender el equipo.</span>
-          </label>
-        </div>
+            <label class="hub-switch-row" for="autostartCheck">
+              <div class="hub-switch-text">
+                <strong>Iniciar con Windows</strong>
+                <span>Arranca el asistente automáticamente en segundo plano al iniciar sesión.</span>
+              </div>
+              <input type="checkbox" class="hub-toggle-input" id="autostartCheck">
+            </label>
+          </div>
 
-        <!-- Guardar -->
-        <button class="hub-save-btn" id="saveSettingsBtn">Guardar Ajustes</button>
-        <span id="saveStatus" style="font-size:12px; color:var(--accent-green); display:none;">¡Ajustes guardados correctamente!</span>
+          <!-- Guardar cambios -->
+          <div class="hub-settings-footer">
+            <button type="button" class="hub-save-btn" id="saveSettingsBtn">Guardar Ajustes</button>
+            <span class="hub-save-hint" id="saveStatus">Los cambios en atajos y toggles se aplican al instante.</span>
+          </div>
+        </div>
       </div>
     </section>
   </div>
 
+  <div class="toast-container" id="toastContainer"></div>
   <script type="module" src="./src/hub/hub.ts"></script>
 </body>
 </html>
